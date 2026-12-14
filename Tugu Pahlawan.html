@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bagaimana Monumen Tugu Pahlawan Dibangun (1951–1952)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1620;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 1080px;
+      height: 1920px;
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+      transform-origin: center center;
+      background: #b9e2ff;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    #sceneCanvas {
+      width: 1080px;
+      height: 1920px;
+      display: block;
+    }
+
+    /* Minimal HUD Overlay inside 9:16 frame */
+    .hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 58px 54px 66px;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 15px;
+    }
+
+    .loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 25px;
+      border-radius: 999px;
+      background: rgba(16, 28, 44, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      box-shadow: 0 8px 24px rgba(10, 20, 35, 0.22);
+    }
+
+    .loc-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 12px #f59e0b;
+    }
+
+    .main-title {
+      font-size: 54px;
+      line-height: 1.06;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      color: #0f1c2e;
+      text-transform: uppercase;
+      text-shadow:
+        0 2px 0 rgba(255, 255, 255, 0.75),
+        0 10px 26px rgba(255, 255, 255, 0.55);
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(15, 28, 46, 0.12);
+      color: #102033;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 10px 28px rgba(12, 24, 40, 0.14);
+    }
+
+    .stage-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+    }
+
+    /* Subtitle positioned higher up for crystal-clear legibility above bottom UI & fact cards */
+    .subtitle-wrap {
+      position: absolute;
+      left: 54px;
+      right: 54px;
+      bottom: 385px;
+      min-height: 136px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .subtitle-box {
+      max-width: 930px;
+      padding: 22px 36px;
+      border-radius: 24px;
+      background: rgba(10, 19, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      text-align: center;
+      line-height: 1.42;
+      box-shadow: 0 18px 42px rgba(6, 14, 26, 0.42);
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .sub-word {
+      display: inline-block;
+      margin: 0 6px;
+      font-size: 38px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.25px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .sub-word.active {
+      color: #fbbf24;
+      transform: scale(1.07);
+    }
+
+    .sub-word.hidden-word {
+      opacity: 0;
+      transform: translateY(8px) scale(0.92);
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .facts-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .fact-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(15, 28, 46, 0.1);
+      border-top: 5px solid #dc2626;
+      border-radius: 20px;
+      padding: 18px 12px 16px;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(10, 22, 38, 0.18);
+      opacity: 0;
+      transform: translateY(36px);
+    }
+
+    .fact-num {
+      font-size: 38px;
+      font-weight: 900;
+      color: #0f1c2e;
+      line-height: 1.05;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .fact-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #475569;
+      line-height: 1.22;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 54px;
+      right: 54px;
+      bottom: 26px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(15, 28, 46, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dc2626, #f59e0b);
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <div id="stage">
+      <canvas id="sceneCanvas" width="1080" height="1920"></canvas>
+
+      <div class="hud">
+        <div class="hud-top">
+          <div class="loc-pill">
+            <span class="loc-dot"></span>
+            <span>SURABAYA • 1951–1952</span>
+          </div>
+          <h1 class="main-title">Monumen Tugu Pahlawan</h1>
+          <div class="stage-pill" id="stagePill">
+            <span class="stage-badge" id="stageBadge">01</span>
+            <span id="stageText">Peletakan Batu Pertama &amp; Pondasi</span>
+          </div>
+        </div>
+
+        <div class="subtitle-wrap">
+          <div class="subtitle-box" id="subtitleBox"></div>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="facts-grid" id="factsGrid">
+            <div class="fact-card" id="fact0">
+              <div class="fact-num">41,15 m</div>
+              <div class="fact-label">Tinggi Paku Terbalik</div>
+            </div>
+            <div class="fact-card" id="fact1">
+              <div class="fact-num">10</div>
+              <div class="fact-label">Lengkungan Badan</div>
+            </div>
+            <div class="fact-card" id="fact2">
+              <div class="fact-num">11</div>
+              <div class="fact-label">Ruas Beton Bertulang</div>
+            </div>
+            <div class="fact-card" id="fact3">
+              <div class="fact-num">1952</div>
+              <div class="fact-label">Diresmikan 10 Nov</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // Responsive fit for 1080x1920 vertical canvas inside any viewport
+    const stageEl = document.getElementById('stage');
+    function fitStage() {
+      const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      stageEl.style.transform = `scale(${scale})`;
+    }
+    fitStage();
+    window.addEventListener('resize', fitStage);
+
+    // Deterministic timeline config
+    const DURATION = 20;
+    window.DURATION = DURATION;
+
+    // Math helpers
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const easeOutCubic = (x) => {
+      const t = clamp(x, 0, 1);
+      return 1 - Math.pow(1 - t, 3);
+    };
+    const easeInOutCubic = (x) => {
+      const t = clamp(x, 0, 1);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    };
+    const easeOutBack = (x) => {
+      const t = clamp(x, 0, 1);
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    // Renderer, Scene, Camera
+    const canvas = document.getElementById('sceneCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(1080, 1920, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xbce3ff);
+    scene.fog = new THREE.Fog(0xd8efff, 68, 150);
+
+    // Sky gradient dome for bright sunny daytime diorama atmosphere
+    const skyGeo = new THREE.SphereGeometry(118, 24, 16);
+    const skyPos = skyGeo.attributes.position;
+    const skyColors = [];
+    const colTop = new THREE.Color(0x5eb2f5);
+    const colMid = new THREE.Color(0xaad9fc);
+    const colHorizon = new THREE.Color(0xebf6ff);
+    for (let i = 0; i < skyPos.count; i++) {
+      const y = skyPos.getY(i) / 118;
+      const c = new THREE.Color();
+      if (y > 0.22) {
+        c.lerpColors(colMid, colTop, clamp((y - 0.22) / 0.78, 0, 1));
+      } else {
+        c.lerpColors(colHorizon, colMid, clamp((y + 0.1) / 0.32, 0, 1));
+      }
+      skyColors.push(c.r, c.g, c.b);
+    }
+    skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(skyColors, 3));
+    const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false });
+    scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    const camera = new THREE.PerspectiveCamera(42, 1080 / 1920, 0.5, 220);
+
+    // Lighting: Bright Sunny Daytime + Soft Shadows
+    const hemiLight = new THREE.HemisphereLight(0xc2e6ff, 0xd8c8aa, 0.92);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.05);
+    sunLight.position.set(22, 34, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 6;
+    sunLight.shadow.camera.far = 95;
+    sunLight.shadow.camera.left = -22;
+    sunLight.shadow.camera.right = 22;
+    sunLight.shadow.camera.top = 24;
+    sunLight.shadow.camera.bottom = -18;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.03;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xd9efff, 0.45);
+    fillLight.position.set(-20, 16, -18);
+    scene.add(fillLight);
+
+    // Shared Low-Poly Materials
+    const mat = {
+      earthDark: new THREE.MeshStandardMaterial({ color: 0x4c3b30, roughness: 0.95, flatShading: true }),
+      earthSand: new THREE.MeshStandardMaterial({ color: 0xc2ab89, roughness: 0.9, flatShading: true }),
+      grass: new THREE.MeshStandardMaterial({ color: 0x6cb04e, roughness: 0.88, flatShading: true }),
+      asphalt: new THREE.MeshStandardMaterial({ color: 0x464d56, roughness: 0.92, flatShading: true }),
+      roadLine: new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.8, flatShading: true }),
+      paving: new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.85, flatShading: true }),
+      pavingDark: new THREE.MeshStandardMaterial({ color: 0xbcb5a8, roughness: 0.85, flatShading: true }),
+      concreteFoot: new THREE.MeshStandardMaterial({ color: 0x8e959c, roughness: 0.82, flatShading: true }),
+      monument: new THREE.MeshStandardMaterial({ color: 0xf1ece1, roughness: 0.68, metalness: 0.04, flatShading: true }),
+      monumentPedestal: new THREE.MeshStandardMaterial({ color: 0xe3ddd1, roughness: 0.72, flatShading: true }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xe7b438, roughness: 0.35, metalness: 0.55, flatShading: true }),
+      bronze: new THREE.MeshStandardMaterial({ color: 0x9b6e35, roughness: 0.45, metalness: 0.45, flatShading: true }),
+      water: new THREE.MeshStandardMaterial({ color: 0x3ba8db, roughness: 0.18, metalness: 0.15, transparent: true, opacity: 0.86, flatShading: true }),
+      craneYellow: new THREE.MeshStandardMaterial({ color: 0xf0a51d, roughness: 0.5, metalness: 0.25, flatShading: true }),
+      steel: new THREE.MeshStandardMaterial({ color: 0x62707d, roughness: 0.5, metalness: 0.45, flatShading: true }),
+      scaffold: new THREE.MeshStandardMaterial({ color: 0x8a95a1, roughness: 0.55, metalness: 0.35, flatShading: true }),
+      fenceRed: new THREE.MeshStandardMaterial({ color: 0xd63636, roughness: 0.7, flatShading: true }),
+      fenceWhite: new THREE.MeshStandardMaterial({ color: 0xf6f6f4, roughness: 0.7, flatShading: true }),
+      colonialWall: new THREE.MeshStandardMaterial({ color: 0xf2ebd9, roughness: 0.8, flatShading: true }),
+      colonialOchre: new THREE.MeshStandardMaterial({ color: 0xe6d3b3, roughness: 0.82, flatShading: true }),
+      colonialSage: new THREE.MeshStandardMaterial({ color: 0xd2dcc8, roughness: 0.82, flatShading: true }),
+      colonialRoof: new THREE.MeshStandardMaterial({ color: 0xb85a3a, roughness: 0.82, flatShading: true }),
+      colonialRoofDark: new THREE.MeshStandardMaterial({ color: 0x944830, roughness: 0.84, flatShading: true }),
+      colonialTrim: new THREE.MeshStandardMaterial({ color: 0xdad0be, roughness: 0.8, flatShading: true }),
+      windowGlass: new THREE.MeshStandardMaterial({ color: 0x5c809e, roughness: 0.3, metalness: 0.2, flatShading: true }),
+      trunk: new THREE.MeshStandardMaterial({ color: 0x73523b, roughness: 0.9, flatShading: true }),
+      leaf1: new THREE.MeshStandardMaterial({ color: 0x4b8f3c, roughness: 0.85, flatShading: true }),
+      leaf2: new THREE.MeshStandardMaterial({ color: 0x5ca648, roughness: 0.85, flatShading: true }),
+      flowerRed: new THREE.MeshStandardMaterial({ color: 0xe34c4c, roughness: 0.75, flatShading: true }),
+      flowerYellow: new THREE.MeshStandardMaterial({ color: 0xf5c338, roughness: 0.75, flatShading: true }),
+      cloud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }),
+      beaconRed: new THREE.MeshStandardMaterial({ color: 0xff2b2b, emissive: 0xcc1818, emissiveIntensity: 0.9, roughness: 0.3, flatShading: true }),
+      lampGlow: new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffdd77, emissiveIntensity: 0.45, roughness: 0.4, flatShading: true }),
+      tire: new THREE.MeshStandardMaterial({ color: 0x22272e, roughness: 0.9, flatShading: true }),
+      headlight: new THREE.MeshStandardMaterial({ color: 0xfff2b2, emissive: 0xffe484, emissiveIntensity: 0.5, flatShading: true })
+    };
+
+    const setShadows = (obj, cast = true, receive = true) => {
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = cast;
+          child.receiveShadow = receive;
+        }
+      });
+    };
+
+    // Root diorama group
+    const diorama = new THREE.Group();
+    scene.add(diorama);
+
+    // 1. DIORAMA PLINTH & OUTER URBAN SURROUNDINGS (Active & Populated from t = 0)
+    const envGroup = new THREE.Group();
+    diorama.add(envGroup);
+
+    const baseSoil = new THREE.Mesh(new THREE.BoxGeometry(22.4, 1.35, 22.4), mat.earthDark);
+    baseSoil.position.y = -1.25;
+    envGroup.add(baseSoil);
+
+    const baseSand = new THREE.Mesh(new THREE.BoxGeometry(22.2, 0.45, 22.2), mat.earthSand);
+    baseSand.position.y = -0.35;
+    envGroup.add(baseSand);
+
+    // Grass top with central open pit cutout using 4 surrounding lawn slabs around (-3.2..3.2)
+    const lawnGroup = new THREE.Group();
+    const lawnPieces = [
+      { w: 22.0, d: 7.8, x: 0, z: -7.1 },
+      { w: 22.0, d: 7.8, x: 0, z: 7.1 },
+      { w: 7.8, d: 6.4, x: -7.1, z: 0 },
+      { w: 7.8, d: 6.4, x: 7.1, z: 0 }
+    ];
+    lawnPieces.forEach((p) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.24, p.d), mat.grass);
+      m.position.set(p.x, -0.02, p.z);
+      lawnGroup.add(m);
+    });
+    envGroup.add(lawnGroup);
+
+    const pitFloor = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.14, 6.5), mat.earthSand);
+    pitFloor.position.y = -0.14;
+    envGroup.add(pitFloor);
+
+    // Perimeter Boulevard Roads & Sidewalks (along all 4 outer sides of the urban block)
+    const roadFront = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.08, 2.3), mat.asphalt);
+    roadFront.position.set(0, 0.11, 8.65);
+    envGroup.add(roadFront);
+
+    const roadSideR = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 22.0), mat.asphalt);
+    roadSideR.position.set(8.65, 0.11, 0);
+    envGroup.add(roadSideR);
+
+    const roadBack = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.08, 2.1), mat.asphalt);
+    roadBack.position.set(0, 0.11, -8.55);
+    envGroup.add(roadBack);
+
+    const roadSideL = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 22.0), mat.asphalt);
+    roadSideL.position.set(-8.55, 0.11, 0);
+    envGroup.add(roadSideL);
+
+    // Road center lane markings
+    for (let i = -9.2; i <= 7.0; i += 2.2) {
+      const d1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.14), mat.roadLine);
+      d1.position.set(i, 0.155, 8.65);
+      envGroup.add(d1);
+
+      const d2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 1.1), mat.roadLine);
+      d2.position.set(8.65, 0.155, i);
+      envGroup.add(d2);
+
+      const d3 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.14), mat.roadLine);
+      d3.position.set(i, 0.155, -8.55);
+      envGroup.add(d3);
+
+      const d4 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 1.1), mat.roadLine);
+      d4.position.set(-8.55, 0.155, i);
+      envGroup.add(d4);
+    }
+
+    // Sidewalks & cross walkways
+    const walkZ = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 15.2), mat.paving);
+    walkZ.position.set(0, 0.11, 0);
+    envGroup.add(walkZ);
+
+    const walkX = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.06, 2.0), mat.paving);
+    walkX.position.set(0, 0.11, 0);
+    envGroup.add(walkX);
+
+    // Outer Urban Sidewalk Strips along outer plinth perimeter
+    const outerWalkF = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.09, 1.15), mat.pavingDark);
+    outerWalkF.position.set(0, 0.12, 10.4);
+    envGroup.add(outerWalkF);
+
+    const outerWalkR = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 22.0), mat.pavingDark);
+    outerWalkR.position.set(10.4, 0.12, 0);
+    envGroup.add(outerWalkR);
+
+    const outerWalkB = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.09, 1.35), mat.pavingDark);
+    outerWalkB.position.set(0, 0.12, -10.3);
+    envGroup.add(outerWalkB);
+
+    const outerWalkL = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.09, 22.0), mat.pavingDark);
+    outerWalkL.position.set(-10.3, 0.12, 0);
+    envGroup.add(outerWalkL);
+
+    // Historic Ruined Pillars (Former Raad van Justitie at front-left inner corner)
+    const ruinsGroup = new THREE.Group();
+    ruinsGroup.position.set(-5.2, 0.1, 5.2);
+    const ruinBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.8), mat.pavingDark);
+    ruinBase.position.y = 0.08;
+    ruinsGroup.add(ruinBase);
+
+    const pillarConfigs = [
+      { x: -0.9, z: -0.45, h: 1.55, tilt: 0.04 },
+      { x: 0.0, z: -0.45, h: 1.95, tilt: -0.02 },
+      { x: 0.9, z: -0.45, h: 1.25, tilt: 0.06 },
+      { x: -0.45, z: 0.45, h: 0.95, tilt: -0.05 }
+    ];
+    pillarConfigs.forEach((pc) => {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.32, pc.h, 0.32), mat.colonialWall);
+      col.position.set(pc.x, 0.16 + pc.h / 2, pc.z);
+      col.rotation.z = pc.tilt;
+      ruinsGroup.add(col);
+    });
+    const fallenBeam = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.22, 0.28), mat.colonialTrim);
+    fallenBeam.position.set(0.35, 0.25, 0.42);
+    fallenBeam.rotation.y = 0.35;
+    ruinsGroup.add(fallenBeam);
+    envGroup.add(ruinsGroup);
+
+    // Outer Surabaya City Buildings (All present and active from t = 0!)
+    // 1) Main Colonial Building (Kantor Gubernur style) on back edge
+    const colonialGroup = new THREE.Group();
+    colonialGroup.position.set(-4.2, 0.1, -6.1);
+    const bBody = new THREE.Mesh(new THREE.BoxGeometry(5.8, 2.05, 2.4), mat.colonialWall);
+    bBody.position.y = 1.02;
+    colonialGroup.add(bBody);
+
+    const bPortico = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.3, 0.85), mat.colonialTrim);
+    bPortico.position.set(0, 1.15, 1.25);
+    colonialGroup.add(bPortico);
+
+    const bRoof = new THREE.Mesh(new THREE.ConeGeometry(4.3, 1.15, 4), mat.colonialRoof);
+    bRoof.rotation.y = Math.PI / 4;
+    bRoof.scale.set(1.05, 1, 0.54);
+    bRoof.position.y = 2.6;
+    colonialGroup.add(bRoof);
+
+    for (let wx = -2.0; wx <= 2.0; wx += 0.82) {
+      if (Math.abs(wx) < 0.5) continue;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.65, 0.08), mat.windowGlass);
+      win.position.set(wx, 1.22, 1.21);
+      colonialGroup.add(win);
+    }
+    envGroup.add(colonialGroup);
+
+    // 2) Civic Colonial Building on back-right
+    const sideBldg = new THREE.Group();
+    sideBldg.position.set(4.8, 0.1, -6.1);
+    const sbBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.65, 2.2), mat.colonialOchre);
+    sbBody.position.y = 0.82;
+    sideBldg.add(sbBody);
+    const sbRoof = new THREE.Mesh(new THREE.ConeGeometry(2.65, 0.95, 4), mat.colonialRoofDark);
+    sbRoof.rotation.y = Math.PI / 4;
+    sbRoof.scale.set(1, 1, 0.72);
+    sbRoof.position.y = 2.1;
+    sideBldg.add(sbRoof);
+    for (let wx = -1.0; wx <= 1.0; wx += 1.0) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.08), mat.windowGlass);
+      w.position.set(wx, 0.98, 1.12);
+      sideBldg.add(w);
+    }
+    envGroup.add(sideBldg);
+
+    // 3) Low-poly 1950s Surabaya Shophouses / Offices along outer left & outer right corners
+    function createShophouse(w, h, d, wallMat, roofMat) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      body.position.y = h / 2;
+      g.add(body);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 0.85, 4), roofMat);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+      roof.position.y = h + 0.42;
+      g.add(roof);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.1, 0.45), mat.colonialTrim);
+      awning.position.set(0, h * 0.48, d / 2 + 0.18);
+      g.add(awning);
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(w * 0.28, h * 0.34, 0.08), mat.windowGlass);
+      w1.position.set(-w * 0.24, h * 0.72, d / 2 + 0.02);
+      const w2 = w1.clone();
+      w2.position.x = w * 0.24;
+      g.add(w1, w2);
+      return g;
+    }
+
+    const outerBuildings = [
+      // Left outer row (along left side of roadSideL & inner-left park edge)
+      { x: -6.1, z: -2.0, r: Math.PI / 2, w: 2.3, h: 1.55, d: 1.7, wm: mat.colonialSage, rm: mat.colonialRoof },
+      { x: -6.1, z: 1.0, r: Math.PI / 2, w: 2.1, h: 1.35, d: 1.7, wm: mat.colonialOchre, rm: mat.colonialRoofDark },
+      // Right outer edge (outside roadSideR on outer sidewalk)
+      { x: 10.35, z: -5.2, r: -Math.PI / 2, w: 2.6, h: 1.75, d: 1.15, wm: mat.colonialWall, rm: mat.colonialRoof },
+      { x: 10.35, z: -2.1, r: -Math.PI / 2, w: 2.4, h: 1.45, d: 1.15, wm: mat.colonialSage, rm: mat.colonialRoofDark },
+      { x: 10.35, z: 3.4, r: -Math.PI / 2, w: 2.7, h: 1.65, d: 1.15, wm: mat.colonialOchre, rm: mat.colonialRoof },
+      // Back outer edge (outside roadBack on outer sidewalk)
+      { x: -6.4, z: -10.3, r: 0, w: 2.9, h: 1.7, d: 1.2, wm: mat.colonialOchre, rm: mat.colonialRoofDark },
+      { x: -2.6, z: -10.3, r: 0, w: 2.6, h: 1.9, d: 1.2, wm: mat.colonialWall, rm: mat.colonialRoof },
+      { x: 3.6, z: -10.3, r: 0, w: 2.8, h: 1.55, d: 1.2, wm: mat.colonialSage, rm: mat.colonialRoof },
+      // Left outer edge (outside roadSideL on outer sidewalk)
+      { x: -10.3, z: -4.2, r: Math.PI / 2, w: 2.6, h: 1.6, d: 1.2, wm: mat.colonialWall, rm: mat.colonialRoofDark },
+      { x: -10.3, z: 2.6, r: Math.PI / 2, w: 2.5, h: 1.5, d: 1.2, wm: mat.colonialOchre, rm: mat.colonialRoof },
+      { x: -10.3, z: 5.8, r: Math.PI / 2, w: 2.1, h: 1.35, d: 1.2, wm: mat.colonialSage, rm: mat.colonialRoofDark }
+    ];
+
+    outerBuildings.forEach((ob) => {
+      const sh = createShophouse(ob.w, ob.h, ob.d, ob.wm, ob.rm);
+      sh.position.set(ob.x, 0.14, ob.z);
+      sh.rotation.y = ob.r;
+      envGroup.add(sh);
+    });
+
+    // 4) Outer Urban Boulevard Trees & Street Lamps (Visible & Gently Swaying from t = 0!)
+    function createTreeMesh(palm, idx) {
+      const tg = new THREE.Group();
+      if (palm) {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.25, 6), mat.trunk);
+        trunk.position.y = 1.12;
+        tg.add(trunk);
+        for (let f = 0; f < 5; f++) {
+          const ang = (f / 5) * Math.PI * 2;
+          const frond = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.35, 4), mat.leaf2);
+          frond.position.set(Math.cos(ang) * 0.5, 2.2, Math.sin(ang) * 0.5);
+          frond.rotation.z = -Math.cos(ang) * 1.05;
+          frond.rotation.x = Math.sin(ang) * 1.05;
+          tg.add(frond);
+        }
+      } else {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.2, 6), mat.trunk);
+        trunk.position.y = 0.6;
+        tg.add(trunk);
+        const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 0), idx % 2 === 0 ? mat.leaf1 : mat.leaf2);
+        crown1.position.y = 1.65;
+        tg.add(crown1);
+        const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 0), mat.leaf2);
+        crown2.position.set(0.35, 2.15, -0.2);
+        tg.add(crown2);
+      }
+      return tg;
+    }
+
+    const outerTreeDefs = [
+      { x: -10.3, z: -7.2, s: 0.95, palm: false },
+      { x: -10.3, z: -0.8, s: 1.0, palm: true },
+      { x: -10.3, z: 8.6, s: 0.9, palm: false },
+      { x: -6.4, z: 10.35, s: 0.95, palm: true },
+      { x: -2.4, z: 10.35, s: 1.0, palm: false },
+      { x: 2.8, z: 10.35, s: 0.95, palm: true },
+      { x: 6.5, z: 10.35, s: 1.0, palm: false },
+      { x: 10.35, z: 6.4, s: 0.95, palm: true },
+      { x: 10.35, z: 0.6, s: 1.05, palm: false },
+      { x: 10.35, z: -8.2, s: 0.95, palm: false },
+      { x: 6.8, z: -10.3, s: 0.95, palm: true },
+      { x: 0.4, z: -10.3, s: 1.05, palm: false },
+      { x: 5.8, z: -2.4, s: 1.0, palm: true },
+      { x: 5.9, z: 2.6, s: 1.08, palm: false },
+      { x: 5.4, z: 5.7, s: 0.95, palm: true },
+      { x: -2.6, z: 6.1, s: 0.92, palm: false }
+    ];
+
+    const outerTrees = [];
+    outerTreeDefs.forEach((td, idx) => {
+      const tg = createTreeMesh(td.palm, idx);
+      tg.position.set(td.x, 0.14, td.z);
+      tg.scale.setScalar(td.s);
+      tg.userData = { phase: idx * 0.85, baseScale: td.s };
+      envGroup.add(tg);
+      outerTrees.push(tg);
+    });
+
+    // Outer Street Lamps along the boulevard roads (present from t = 0)
+    const streetLampCoords = [
+      { x: -4.2, z: 7.25 }, { x: 4.2, z: 7.25 },
+      { x: 7.25, z: -4.2 }, { x: 7.25, z: 4.2 },
+      { x: -7.25, z: -4.2 }, { x: -7.25, z: 4.2 },
+      { x: -4.2, z: -7.25 }, { x: 4.2, z: -7.25 }
+    ];
+    streetLampCoords.forEach((sl) => {
+      const lg = new THREE.Group();
+      lg.position.set(sl.x, 0.12, sl.z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.55, 6), mat.steel);
+      pole.position.y = 0.78;
+      lg.add(pole);
+      const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), mat.lampGlow);
+      bulb.position.y = 1.6;
+      lg.add(bulb);
+      envGroup.add(lg);
+    });
+
+    setShadows(envGroup, true, true);
+
+    // 1B. ACTIVE STREET TRAFFIC ON ALL 4 BOULEVARD ROADS (Active from t = 0 to t = 20)
+    const trafficGroup = new THREE.Group();
+    diorama.add(trafficGroup);
+
+    function createVintageCar(hexColor) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: hexColor, roughness: 0.55, flatShading: true });
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.28, 0.52), bodyMat);
+      chassis.position.y = 0.22;
+      g.add(chassis);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.44), bodyMat);
+      cabin.position.set(-0.05, 0.46, 0);
+      g.add(cabin);
+
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.4), mat.windowGlass);
+      glass.position.set(-0.05, 0.46, 0);
+      g.add(glass);
+
+      const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.09), mat.headlight);
+      hlL.position.set(0.53, 0.24, 0.16);
+      const hlR = hlL.clone();
+      hlR.position.z = -0.16;
+      g.add(hlL, hlR);
+
+      [[-0.3, 0.25], [-0.3, -0.25], [0.32, 0.25], [0.32, -0.25]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.09, 8), mat.tire);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, 0.12, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    function createVintageBus(bodyHex, topHex) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.65, flatShading: true });
+      const topMat = new THREE.MeshStandardMaterial({ color: topHex, roughness: 0.7, flatShading: true });
+
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.42, 0.66), bodyMat);
+      lower.position.y = 0.34;
+      g.add(lower);
+
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.28, 0.62), topMat);
+      upper.position.y = 0.68;
+      g.add(upper);
+
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.18, 0.64), mat.windowGlass);
+      winBand.position.y = 0.58;
+      g.add(winBand);
+
+      [[-0.55, 0.33], [-0.55, -0.33], [0.55, 0.33], [0.55, -0.33]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 8), mat.tire);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, 0.14, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    function createBecak(hoodHex) {
+      const g = new THREE.Group();
+      const hoodMat = new THREE.MeshStandardMaterial({ color: hoodHex, roughness: 0.75, flatShading: true });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.42), hoodMat);
+      seat.position.set(0.14, 0.24, 0);
+      g.add(seat);
+
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.44), hoodMat);
+      canopy.position.set(0.08, 0.46, 0);
+      g.add(canopy);
+
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.1), mat.steel);
+      frame.position.set(-0.18, 0.22, 0);
+      g.add(frame);
+
+      const rider = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.18), mat.colonialTrim);
+      rider.position.set(-0.24, 0.46, 0);
+      g.add(rider);
+
+      [[0.16, 0.23], [0.16, -0.23], [-0.34, 0]].forEach(([wx, wz]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 8), mat.tire);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, 0.11, wz);
+        g.add(w);
+      });
+      return g;
+    }
+
+    const vehicles = [
+      // Front road (z = 8.65)
+      { mesh: createVintageCar(0xe5dcc5), axis: 'x', lane: 8.12, start: -5.8, speed: 1.55, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createVintageCar(0x4b6a4f), axis: 'x', lane: 8.12, start: 1.4, speed: 1.55, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createVintageBus(0xb64234, 0xf2ebd9), axis: 'x', lane: 9.18, start: 4.5, speed: -1.35, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createBecak(0x2d6ea3), axis: 'x', lane: 9.22, start: -2.2, speed: -0.92, spanMin: -7.2, spanMax: 7.2 },
+
+      // Right road (x = 8.65)
+      { mesh: createVintageCar(0x3b5372), axis: 'z', lane: 8.12, start: 3.2, speed: -1.5, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createVintageBus(0xc98a2c, 0xefe7d6), axis: 'z', lane: 9.18, start: -4.8, speed: 1.3, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createBecak(0xd14949), axis: 'z', lane: 9.22, start: 1.0, speed: 0.88, spanMin: -7.2, spanMax: 7.2 },
+
+      // Left road (x = -8.55)
+      { mesh: createVintageCar(0x7c3a3a), axis: 'z', lane: -8.08, start: -2.5, speed: 1.45, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createBecak(0x3a8a5e), axis: 'z', lane: -9.02, start: 3.8, speed: -0.95, spanMin: -7.2, spanMax: 7.2 },
+
+      // Back road (z = -8.55)
+      { mesh: createVintageCar(0xd4b46a), axis: 'x', lane: -8.08, start: 2.0, speed: -1.48, spanMin: -7.2, spanMax: 7.2 },
+      { mesh: createVintageBus(0x3f6184, 0xf2ebd9), axis: 'x', lane: -9.02, start: -4.0, speed: 1.25, spanMin: -7.2, spanMax: 7.2 }
+    ];
+
+    vehicles.forEach((v) => {
+      if (v.axis === 'x') {
+        v.mesh.rotation.y = v.speed >= 0 ? 0 : Math.PI;
+      } else {
+        v.mesh.rotation.y = v.speed >= 0 ? -Math.PI / 2 : Math.PI / 2;
+      }
+      setShadows(v.mesh, true, true);
+      trafficGroup.add(v.mesh);
+    });
+
+    // 2. STAGE 1: FOUNDATION & CEREMONIAL FIRST STONE
+    const foundationGroup = new THREE.Group();
+    diorama.add(foundationGroup);
+
+    const footingSlab = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.55, 10), mat.concreteFoot);
+    footingSlab.position.y = 0.1;
+    foundationGroup.add(footingSlab);
+
+    const anchorRing = new THREE.Group();
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6), mat.steel);
+      bolt.position.set(Math.cos(ang) * 1.15, 0.45, Math.sin(ang) * 1.15);
+      anchorRing.add(bolt);
+    }
+    foundationGroup.add(anchorRing);
+
+    const batuPertama = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.7), mat.gold);
+    batuPertama.position.y = 0.45;
+    foundationGroup.add(batuPertama);
+
+    const plazaOuterStep = new THREE.Mesh(new THREE.CylinderGeometry(4.65, 4.85, 0.24, 20), mat.paving);
+    plazaOuterStep.position.y = 0.22;
+    foundationGroup.add(plazaOuterStep);
+
+    const poolFloor = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 3.9, 0.16, 20), mat.pavingDark);
+    poolFloor.position.y = 0.28;
+    foundationGroup.add(poolFloor);
+
+    const poolRimGroup = new THREE.Group();
+    for (let i = 0; i < 20; i++) {
+      const ang = (i / 20) * Math.PI * 2;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.3, 0.28), mat.monumentPedestal);
+      seg.position.set(Math.cos(ang) * 3.95, 0.48, Math.sin(ang) * 3.95);
+      seg.rotation.y = -ang + Math.PI / 2;
+      poolRimGroup.add(seg);
+    }
+    foundationGroup.add(poolRimGroup);
+
+    const pedStep1 = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.45, 0.45, 10), mat.monumentPedestal);
+    pedStep1.position.y = 0.56;
+    foundationGroup.add(pedStep1);
+
+    const pedStep2 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.72, 10), mat.monumentPedestal);
+    pedStep2.position.y = 1.14;
+    foundationGroup.add(pedStep2);
+
+    const pedCollar = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.65, 0.42, 10), mat.monument);
+    pedCollar.position.y = 1.7;
+    foundationGroup.add(pedCollar);
+
+    setShadows(foundationGroup, true, true);
+
+    // 3. STAGE 2: MAIN STRUCTURE — 11 TIERS (RUAS) WITH 10 FLUTES (CANALURES)
+    function createFlutedTierGeometry(rBottom, rTop, height, radialSegs = 60, flutes = 10, fluteDepth = 0.14) {
+      const rings = [
+        { y: 0.0, scale: 0.955, rBase: rBottom },
+        { y: height * 0.055, scale: 1.0, rBase: rBottom },
+        { y: height * 0.945, scale: 1.0, rBase: rTop },
+        { y: height, scale: 0.955, rBase: rTop }
+      ];
+
+      const positions = [];
+      const indices = [];
+      const ringSize = radialSegs + 1;
+
+      for (let r = 0; r < rings.length; r++) {
+        const { y, scale, rBase } = rings[r];
+        for (let j = 0; j <= radialSegs; j++) {
+          const theta = (j / radialSegs) * Math.PI * 2;
+          const groove = Math.pow(Math.sin((flutes / 2) * theta), 2);
+          const rad = rBase * scale * (1 - fluteDepth * groove);
+          positions.push(Math.cos(theta) * rad, y, Math.sin(theta) * rad);
+        }
+      }
+
+      for (let r = 0; r < rings.length - 1; r++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = r * ringSize + j;
+          const b = r * ringSize + (j + 1);
+          const c = (r + 1) * ringSize + j;
+          const d = (r + 1) * ringSize + (j + 1);
+          indices.push(a, c, d);
+          indices.push(a, d, b);
+        }
+      }
+
+      const bottomCenterIdx = positions.length / 3;
+      positions.push(0, 0, 0);
+      for (let j = 0; j < radialSegs; j++) {
+        indices.push(bottomCenterIdx, j, j + 1);
+      }
+
+      const topCenterIdx = positions.length / 3;
+      positions.push(0, height, 0);
+      const topOffset = (rings.length - 1) * ringSize;
+      for (let j = 0; j < radialSegs; j++) {
+        indices.push(topCenterIdx, topOffset + j + 1, topOffset + j);
+      }
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const tiersGroup = new THREE.Group();
+    diorama.add(tiersGroup);
+
+    const NUM_TIERS = 11;
+    const BASE_Y = 1.91;
+    const TOTAL_SHAFT_H = 15.8;
+    const TIER_H = TOTAL_SHAFT_H / NUM_TIERS;
+    const R_BOTTOM = 1.38;
+    const R_TOP = 0.56;
+
+    const tierMeshes = [];
+    for (let i = 0; i < NUM_TIERS; i++) {
+      const f0 = i / NUM_TIERS;
+      const f1 = (i + 1) / NUM_TIERS;
+      const r0 = lerp(R_BOTTOM, R_TOP, f0);
+      const r1 = lerp(R_BOTTOM, R_TOP, f1);
+      const geom = createFlutedTierGeometry(r0, r1, TIER_H, 60, 10, 0.145);
+      const mesh = new THREE.Mesh(geom, mat.monument);
+      mesh.position.y = BASE_Y + i * TIER_H;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      tiersGroup.add(mesh);
+      tierMeshes.push(mesh);
+    }
+
+    // 4. STAGE 3: GOLDEN TUMPAL ORNAMENTS, TRISULA PLAQUES, APEX, WATER
+    const detailsGroup = new THREE.Group();
+    diorama.add(detailsGroup);
+
+    const baseTumpal = new THREE.Group();
+    baseTumpal.position.y = BASE_Y + 0.02;
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      const tri = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.52, 4), mat.gold);
+      tri.position.set(Math.cos(ang) * 1.36, 0.24, Math.sin(ang) * 1.36);
+      tri.rotation.y = -ang + Math.PI / 4;
+      baseTumpal.add(tri);
+    }
+    detailsGroup.add(baseTumpal);
+
+    const topTumpal = new THREE.Group();
+    const SHAFT_TOP_Y = BASE_Y + TOTAL_SHAFT_H;
+    topTumpal.position.y = SHAFT_TOP_Y - 0.38;
+    for (let i = 0; i < 10; i++) {
+      const ang = (i / 10) * Math.PI * 2;
+      const tri = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 4), mat.gold);
+      tri.position.set(Math.cos(ang) * 0.59, 0.16, Math.sin(ang) * 0.59);
+      tri.rotation.x = Math.PI;
+      tri.rotation.y = -ang + Math.PI / 4;
+      topTumpal.add(tri);
+    }
+    detailsGroup.add(topTumpal);
+
+    const trisulaGroup = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const emblem = new THREE.Group();
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.54, 0.1), mat.bronze);
+      emblem.add(plate);
+      const centerProng = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.14), mat.gold);
+      emblem.add(centerProng);
+      const crossProng = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.14), mat.gold);
+      crossProng.position.y = 0.04;
+      emblem.add(crossProng);
+      emblem.position.set(Math.cos(ang) * 1.78, 1.15, Math.sin(ang) * 1.78);
+      emblem.rotation.y = -ang + Math.PI / 2;
+      trisulaGroup.add(emblem);
+    }
+    detailsGroup.add(trisulaGroup);
+
+    const apexGroup = new THREE.Group();
+    apexGroup.position.y = SHAFT_TOP_Y;
+
+    const apexCap = new THREE.Mesh(createFlutedTierGeometry(R_TOP, 0.14, 1.15, 40, 10, 0.12), mat.monument);
+    apexGroup.add(apexCap);
+
+    const spireBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.25, 10), mat.gold);
+    spireBase.position.y = 1.22;
+    apexGroup.add(spireBase);
+
+    const lightningRod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.05, 1.15, 8), mat.steel);
+    lightningRod.position.y = 1.85;
+    apexGroup.add(lightningRod);
+
+    const beaconLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), mat.beaconRed);
+    beaconLamp.position.y = 2.45;
+    apexGroup.add(beaconLamp);
+
+    detailsGroup.add(apexGroup);
+
+    const waterMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.84, 3.84, 0.14, 24), mat.water);
+    waterMesh.position.y = 0.34;
+    detailsGroup.add(waterMesh);
+
+    setShadows(detailsGroup, true, true);
+    waterMesh.castShadow = false;
+
+    // 5. CONSTRUCTION EQUIPMENT (Crane, Scaffolding, Site Fence)
+    const constructionGroup = new THREE.Group();
+    diorama.add(constructionGroup);
+
+    const fenceGroup = new THREE.Group();
+    for (let side = 0; side < 4; side++) {
+      const sideGroup = new THREE.Group();
+      for (let k = -2; k <= 2; k++) {
+        const panel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 0.52, 0.08),
+          (k + side) % 2 === 0 ? mat.fenceRed : mat.fenceWhite
+        );
+        panel.position.set(k * 1.25, 0.36, 4.95);
+        sideGroup.add(panel);
+      }
+      sideGroup.rotation.y = (side * Math.PI) / 2;
+      fenceGroup.add(sideGroup);
+    }
+    constructionGroup.add(fenceGroup);
+
+    const craneGroup = new THREE.Group();
+    craneGroup.position.set(4.5, 0.1, -3.4);
+
+    const craneBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.45, 1.4), mat.concreteFoot);
+    craneBase.position.y = 0.22;
+    craneGroup.add(craneBase);
+
+    const craneMast = new THREE.Mesh(new THREE.BoxGeometry(0.55, 19.2, 0.55), mat.craneYellow);
+    craneMast.position.y = 9.8;
+    craneGroup.add(craneMast);
+
+    const craneHead = new THREE.Group();
+    craneHead.position.y = 19.4;
+    craneGroup.add(craneHead);
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 1.15), mat.craneYellow);
+    cab.position.set(0, 0.2, 0);
+    craneHead.add(cab);
+
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 8.6), mat.craneYellow);
+    jib.position.set(0, 0.45, 3.0);
+    craneHead.add(jib);
+
+    const counterWeight = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 1.2), mat.concreteFoot);
+    counterWeight.position.set(0, 0.35, -1.6);
+    craneHead.add(counterWeight);
+
+    const cableGroup = new THREE.Group();
+    cableGroup.position.set(0, 0.2, 5.6);
+    craneHead.add(cableGroup);
+
+    const cableLine = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 6), mat.steel);
+    cableLine.position.y = -0.5;
+    cableGroup.add(cableLine);
+
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.48, 8), mat.steel);
+    bucket.position.y = -1.0;
+    cableGroup.add(bucket);
+
+    constructionGroup.add(craneGroup);
+
+    const scaffoldGroup = new THREE.Group();
+    const SCAFF_SEGMENTS = 10;
+    const scaffoldLevels = [];
+    for (let s = 0; s < SCAFF_SEGMENTS; s++) {
+      const lvl = new THREE.Group();
+      const yBase = BASE_Y + s * (TOTAL_SHAFT_H / SCAFF_SEGMENTS);
+      const r = lerp(1.95, 1.15, s / SCAFF_SEGMENTS);
+      for (let p = 0; p < 6; p++) {
+        const ang = (p / 6) * Math.PI * 2;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.65, 6), mat.scaffold);
+        post.position.set(Math.cos(ang) * r, 0.82, Math.sin(ang) * r);
+        lvl.add(post);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.04, 5, 12), mat.scaffold);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 1.55;
+      lvl.add(ring);
+      lvl.position.y = yBase;
+      scaffoldGroup.add(lvl);
+      scaffoldLevels.push(lvl);
+    }
+    constructionGroup.add(scaffoldGroup);
+
+    setShadows(constructionGroup, true, true);
+
+    // 6. STAGE 4: INNER PLAZA GARDEN FLOWERS, INNER LAMPS & WAVING MERAH-PUTIH FLAGS
+    const landscapeGroup = new THREE.Group();
+    diorama.add(landscapeGroup);
+
+    const flowerBeds = [];
+    const flowerOffsets = [
+      { x: -3.7, z: 3.7 },
+      { x: 3.7, z: 3.7 },
+      { x: -3.7, z: -3.7 },
+      { x: 3.7, z: -3.7 }
+    ];
+    flowerOffsets.forEach((fo, idx) => {
+      const fb = new THREE.Group();
+      fb.position.set(fo.x, 0.12, fo.z);
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), mat.leaf1);
+      bush.scale.set(1.2, 0.65, 1.2);
+      bush.position.y = 0.18;
+      fb.add(bush);
+      for (let b = 0; b < 4; b++) {
+        const fl = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), (b + idx) % 2 === 0 ? mat.flowerRed : mat.flowerYellow);
+        const a = (b / 4) * Math.PI * 2;
+        fl.position.set(Math.cos(a) * 0.34, 0.36, Math.sin(a) * 0.34);
+        fb.add(fl);
+      }
+      landscapeGroup.add(fb);
+      flowerBeds.push(fb);
+    });
+
+    const lampPosts = [];
+    const lampPositions = [
+      { x: -1.35, z: 5.15 },
+      { x: 1.35, z: 5.15 },
+      { x: 5.15, z: -1.35 },
+      { x: 5.15, z: 1.35 }
+    ];
+    lampPositions.forEach((lp) => {
+      const lg = new THREE.Group();
+      lg.position.set(lp.x, 0.12, lp.z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.45, 6), mat.steel);
+      pole.position.y = 0.72;
+      lg.add(pole);
+      const bulb = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), mat.lampGlow);
+      bulb.position.y = 1.5;
+      lg.add(bulb);
+      landscapeGroup.add(lg);
+      lampPosts.push(lg);
+    });
+
+    function createMerahPutihFlag(x, z) {
+      const fg = new THREE.Group();
+      fg.position.set(x, 0.12, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 4.4, 8), mat.steel);
+      pole.position.y = 2.2;
+      fg.add(pole);
+
+      const finial = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), mat.gold);
+      finial.position.y = 4.42;
+      fg.add(finial);
+
+      const w = 1.35, h = 0.85, segX = 12, segY = 4;
+      const clothGeo = new THREE.PlaneGeometry(w, h, segX, segY);
+      clothGeo.translate(w / 2 + 0.04, 0, 0);
+      const pos = clothGeo.attributes.position;
+      const colors = [];
+      for (let i = 0; i < pos.count; i++) {
+        const py = pos.getY(i);
+        if (py >= 0) {
+          colors.push(0.86, 0.14, 0.14);
+        } else {
+          colors.push(0.98, 0.98, 0.98);
+        }
+      }
+      clothGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      clothGeo.userData.basePos = new Float32Array(pos.array);
+
+      const clothMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        roughness: 0.75,
+        flatShading: true
+      });
+      const cloth = new THREE.Mesh(clothGeo, clothMat);
+      cloth.position.y = 3.92;
+      fg.add(cloth);
+      fg.userData.cloth = cloth;
+      return fg;
+    }
+
+    const flagLeft = createMerahPutihFlag(-2.45, 4.95);
+    const flagRight = createMerahPutihFlag(2.45, 4.95);
+    landscapeGroup.add(flagLeft, flagRight);
+
+    setShadows(landscapeGroup, true, true);
+
+    // Floating Low-Poly Clouds in Sky
+    const clouds = [];
+    const cloudConfigs = [
+      { x: -18, y: 23, z: -20, s: 1.35, spd: 0.25 },
+      { x: 15, y: 26, z: -24, s: 1.55, spd: -0.2 },
+      { x: -9, y: 28, z: 18, s: 1.1, spd: 0.18 },
+      { x: 19, y: 22, z: 12, s: 1.25, spd: -0.22 }
+    ];
+    cloudConfigs.forEach((cc) => {
+      const cg = new THREE.Group();
+      const puffs = [
+        { x: 0, y: 0, z: 0, r: 1.3 },
+        { x: 1.15, y: -0.15, z: 0.2, r: 0.95 },
+        { x: -1.1, y: -0.2, z: -0.1, r: 1.0 },
+        { x: 0.4, y: 0.55, z: -0.15, r: 0.85 }
+      ];
+      puffs.forEach((pf) => {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(pf.r, 0), mat.cloud);
+        m.position.set(pf.x, pf.y, pf.z);
+        cg.add(m);
+      });
+      cg.position.set(cc.x, cc.y, cc.z);
+      cg.scale.setScalar(cc.s);
+      cg.userData = { baseX: cc.x, speed: cc.spd };
+      scene.add(cg);
+      clouds.push(cg);
+    });
+
+    // HUD & Narrative Subtitles Data
+    const stageBadgeEl = document.getElementById('stageBadge');
+    const stageTextEl = document.getElementById('stageText');
+    const subtitleBoxEl = document.getElementById('subtitleBox');
+    const progressFillEl = document.getElementById('progressFill');
+    const factCards = [
+      document.getElementById('fact0'),
+      document.getElementById('fact1'),
+      document.getElementById('fact2'),
+      document.getElementById('fact3')
+    ];
+
+    const STAGES = [
+      { start: 0.0, end: 4.0, num: '01', label: 'Peletakan Batu Pertama & Pondasi' },
+      { start: 4.0, end: 10.5, num: '02', label: 'Konstruksi 11 Ruas & 10 Lengkungan' },
+      { start: 10.5, end: 14.5, num: '03', label: 'Ornamen Tumpal & Detail Puncak' },
+      { start: 14.5, end: 17.2, num: '04', label: 'Alun-Alun & Peresmian 1952' },
+      { start: 17.2, end: 20.1, num: '05', label: 'Ikon Kota Pahlawan • Surabaya' }
+    ];
+
+    const NARRATION = [
+      {
+        start: 0.25,
+        end: 3.85,
+        text: '10 November 1951, batu pertama ditanam di bekas reruntuhan kolonial.'
+      },
+      {
+        start: 4.15,
+        end: 10.1,
+        text: 'Beton bertulang dicor bertahap membentuk sebelas ruas bersepuluh lengkungan.'
+      },
+      {
+        start: 10.45,
+        end: 14.1,
+        text: 'Ornamen tumpal emas, kolam bundar, dan penangkal petir melengkapi puncak.'
+      },
+      {
+        start: 14.45,
+        end: 17.15,
+        text: 'Diresmikan 10 November 1952, menjulang mengenang perjuangan 1945.'
+      }
+    ];
+
+    let activeStageNum = '';
+    let activeLineIdx = -1;
+    let activeWordEls = [];
+
+    function updateHUD(t) {
+      progressFillEl.style.width = `${(clamp(t / DURATION, 0, 1) * 100).toFixed(2)}%`;
+
+      const st = STAGES.find((s) => t >= s.start && t < s.end) || STAGES[STAGES.length - 1];
+      if (st.num !== activeStageNum) {
+        activeStageNum = st.num;
+        stageBadgeEl.textContent = st.num;
+        stageTextEl.textContent = st.label;
+      }
+
+      const lineIdx = NARRATION.findIndex((n) => t >= n.start && t <= n.end + 0.35);
+      if (lineIdx !== activeLineIdx) {
+        activeLineIdx = lineIdx;
+        subtitleBoxEl.innerHTML = '';
+        activeWordEls = [];
+        if (lineIdx >= 0) {
+          const words = NARRATION[lineIdx].text.split(' ');
+          words.forEach((w) => {
+            const sp = document.createElement('span');
+            sp.className = 'sub-word hidden-word';
+            sp.textContent = w;
+            subtitleBoxEl.appendChild(sp);
+            activeWordEls.push(sp);
+          });
+        }
+      }
+
+      if (lineIdx >= 0) {
+        const line = NARRATION[lineIdx];
+        const fadeIn = smoothstep(line.start, line.start + 0.18, t);
+        const fadeOut = 1 - smoothstep(line.end + 0.1, line.end + 0.35, t);
+        const boxAlpha = Math.min(fadeIn, fadeOut);
+        subtitleBoxEl.style.opacity = boxAlpha.toFixed(3);
+        subtitleBoxEl.style.transform = `translateY(${((1 - fadeIn) * 10).toFixed(1)}px)`;
+
+        const words = activeWordEls;
+        const progress = clamp((t - line.start) / (line.end - line.start), 0, 1);
+        const activeIdx = Math.min(words.length - 1, Math.floor(progress * words.length));
+        for (let i = 0; i < words.length; i++) {
+          const el = words[i];
+          if (i < activeIdx) {
+            el.className = 'sub-word';
+          } else if (i === activeIdx) {
+            el.className = 'sub-word active';
+          } else {
+            el.className = 'sub-word hidden-word';
+          }
+        }
+      } else {
+        subtitleBoxEl.style.opacity = '0';
+      }
+
+      factCards.forEach((card, i) => {
+        const cardStart = 16.95 + i * 0.22;
+        const p = easeOutBack(clamp((t - cardStart) / 0.55, 0, 1));
+        const op = smoothstep(cardStart, cardStart + 0.3, t);
+        card.style.opacity = op.toFixed(3);
+        card.style.transform = `translateY(${((1 - p) * 36).toFixed(1)}px)`;
+      });
+    }
+
+    function updateFlagCloth(flagGroup, t, visScale) {
+      flagGroup.scale.setScalar(visScale);
+      flagGroup.visible = visScale > 0.01;
+      if (!flagGroup.visible) return;
+      const cloth = flagGroup.userData.cloth;
+      const pos = cloth.geometry.attributes.position;
+      const base = cloth.geometry.userData.basePos;
+      for (let i = 0; i < pos.count; i++) {
+        const bx = base[i * 3];
+        const by = base[i * 3 + 1];
+        const bz = base[i * 3 + 2];
+        const u = clamp((bx - 0.04) / 1.35, 0, 1);
+        const wave = Math.sin(u * 5.8 - t * 6.4) * 0.16 * u;
+        const flutter = Math.cos(u * 3.0 - t * 4.2 + by * 2.0) * 0.04 * u;
+        pos.setXYZ(i, bx, by + flutter * 0.4, bz + wave);
+      }
+      pos.needsUpdate = true;
+      cloth.geometry.computeVertexNormals();
+    }
+
+    function updateTraffic(t) {
+      vehicles.forEach((v) => {
+        const span = v.spanMax - v.spanMin;
+        const raw = ((((v.start - v.spanMin) + v.speed * t) % span) + span) % span + v.spanMin;
+        const edgeIn = smoothstep(v.spanMin, v.spanMin + 0.85, raw);
+        const edgeOut = smoothstep(v.spanMax, v.spanMax - 0.85, raw);
+        const s = Math.min(edgeIn, edgeOut);
+
+        v.mesh.visible = s > 0.01;
+        v.mesh.scale.setScalar(Math.max(0.001, s));
+        if (v.axis === 'x') {
+          v.mesh.position.set(raw, 0.15, v.lane);
+        } else {
+          v.mesh.position.set(v.lane, 0.15, raw);
+        }
+      });
+    }
+
+    // Deterministic Frame Renderer at exact time t in [0, 20]
+    function applySceneAt(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+
+      // Outer city traffic, outer trees breeze, & sky clouds active right from t = 0
+      updateTraffic(t);
+      outerTrees.forEach((tg) => {
+        tg.rotation.z = Math.sin(t * 2.1 + tg.userData.phase) * 0.025;
+      });
+      clouds.forEach((c) => {
+        c.position.x = c.userData.baseX + t * c.userData.speed;
+      });
+
+      // ---------------- STAGE 1: FOUNDATION (0 - 4s) ----------------
+      const footingP = easeOutCubic(smoothstep(0.15, 1.15, t));
+      footingSlab.scale.set(1, Math.max(0.001, footingP), 1);
+      footingSlab.position.y = lerp(-0.55, 0.1, footingP);
+      footingSlab.visible = footingP > 0.01;
+
+      const anchorP = easeOutCubic(smoothstep(0.65, 1.4, t));
+      anchorRing.scale.setScalar(anchorP);
+      anchorRing.visible = anchorP > 0.01;
+
+      const batuP = easeOutCubic(smoothstep(0.85, 1.75, t));
+      batuPertama.position.y = lerp(2.6, 0.45, batuP);
+      batuPertama.scale.setScalar(smoothstep(0.75, 1.1, t));
+      batuPertama.visible = t >= 0.75 && t < 2.85;
+
+      const plazaP = easeOutCubic(smoothstep(1.6, 2.7, t));
+      plazaOuterStep.scale.set(plazaP, 1, plazaP);
+      plazaOuterStep.visible = plazaP > 0.01;
+      poolFloor.scale.set(plazaP, 1, plazaP);
+      poolFloor.visible = plazaP > 0.01;
+
+      const rimP = easeOutCubic(smoothstep(2.0, 3.1, t));
+      poolRimGroup.scale.set(1, Math.max(0.001, rimP), 1);
+      poolRimGroup.visible = rimP > 0.01;
+
+      const ped1P = easeOutCubic(smoothstep(2.35, 3.25, t));
+      pedStep1.scale.set(1, Math.max(0.001, ped1P), 1);
+      pedStep1.visible = ped1P > 0.01;
+
+      const ped2P = easeOutCubic(smoothstep(2.8, 3.65, t));
+      pedStep2.scale.set(1, Math.max(0.001, ped2P), 1);
+      pedStep2.visible = ped2P > 0.01;
+
+      const pedColP = easeOutCubic(smoothstep(3.25, 4.05, t));
+      pedCollar.scale.set(1, Math.max(0.001, pedColP), 1);
+      pedCollar.visible = pedColP > 0.01;
+
+      const fenceIn = easeOutCubic(smoothstep(1.2, 2.0, t));
+      const fenceOut = 1 - easeOutCubic(smoothstep(13.0, 14.0, t));
+      const fenceVis = Math.min(fenceIn, fenceOut);
+      fenceGroup.scale.set(1, Math.max(0.001, fenceVis), 1);
+      fenceGroup.visible = fenceVis > 0.01;
+
+      const craneIn = easeOutCubic(smoothstep(1.8, 3.2, t));
+      const craneOut = 1 - easeOutCubic(smoothstep(11.3, 12.6, t));
+      const craneVis = Math.min(craneIn, craneOut);
+      craneGroup.visible = craneVis > 0.01;
+      craneMast.scale.set(1, Math.max(0.001, craneVis), 1);
+      craneMast.position.y = 0.2 + (19.2 * craneVis) / 2;
+      craneHead.position.y = 0.2 + 19.2 * craneVis;
+      craneHead.scale.setScalar(smoothstep(0.35, 1.0, craneVis));
+
+      const craneSwing = -0.65 + Math.sin(t * 0.9) * 0.28;
+      craneHead.rotation.y = craneSwing;
+      const pourHeight = BASE_Y + clamp((t - 4.0) / 6.2, 0, 1) * TOTAL_SHAFT_H;
+      const cableLen = clamp(craneHead.position.y - pourHeight - 0.8, 1.2, 16.0);
+      cableLine.scale.set(1, cableLen, 1);
+      cableLine.position.y = -cableLen / 2;
+      bucket.position.y = -cableLen - 0.15;
+
+      // ---------------- STAGE 2: 11 FLUTED TIERS (4.0 - 10.5s) ----------------
+      const buildStart = 4.0;
+      const buildEnd = 10.25;
+      const tierDur = 0.72;
+      const tierStep = (buildEnd - buildStart - tierDur) / (NUM_TIERS - 1);
+
+      for (let i = 0; i < NUM_TIERS; i++) {
+        const ts = buildStart + i * tierStep;
+        const p = easeOutCubic(smoothstep(ts, ts + tierDur, t));
+        const mesh = tierMeshes[i];
+        mesh.visible = p > 0.005;
+        mesh.scale.set(1, Math.max(0.001, p), 1);
+      }
+
+      const scaffBuild = clamp((t - 3.6) / 5.6, 0, 1);
+      const scaffDisassemble = 1 - clamp((t - 10.5) / 1.35, 0, 1);
+      scaffoldLevels.forEach((lvl, s) => {
+        const threshIn = s / SCAFF_SEGMENTS;
+        const threshOut = (SCAFF_SEGMENTS - 1 - s) / SCAFF_SEGMENTS;
+        const pIn = easeOutCubic(clamp((scaffBuild - threshIn) * 6, 0, 1));
+        const pOut = easeOutCubic(clamp((scaffDisassemble - threshOut) * 5, 0, 1));
+        const p = Math.min(pIn, pOut);
+        lvl.visible = p > 0.01;
+        lvl.scale.set(1, Math.max(0.001, p), 1);
+      });
+
+      // ---------------- STAGE 3: DETAILS & APEX (10.5 - 14.5s) ----------------
+      const tumpalBaseP = easeOutBack(smoothstep(10.7, 11.6, t));
+      baseTumpal.visible = tumpalBaseP > 0.01;
+      baseTumpal.scale.setScalar(Math.max(0.001, tumpalBaseP));
+
+      const trisulaP = easeOutCubic(smoothstep(11.1, 12.0, t));
+      trisulaGroup.visible = trisulaP > 0.01;
+      trisulaGroup.scale.setScalar(Math.max(0.001, trisulaP));
+
+      const tumpalTopP = easeOutBack(smoothstep(11.6, 12.5, t));
+      topTumpal.visible = tumpalTopP > 0.01;
+      topTumpal.scale.setScalar(Math.max(0.001, tumpalTopP));
+
+      const apexP = easeOutCubic(smoothstep(12.0, 13.1, t));
+      apexCap.visible = apexP > 0.01;
+      apexCap.scale.set(1, Math.max(0.001, apexP), 1);
+
+      const spireP = easeOutBack(smoothstep(12.7, 13.65, t));
+      spireBase.visible = spireP > 0.01;
+      spireBase.scale.setScalar(Math.max(0.001, spireP));
+      lightningRod.visible = spireP > 0.01;
+      lightningRod.scale.set(1, Math.max(0.001, spireP), 1);
+
+      const lampP = easeOutBack(smoothstep(13.3, 13.9, t));
+      beaconLamp.visible = lampP > 0.01;
+      beaconLamp.scale.setScalar(Math.max(0.001, lampP));
+      mat.beaconRed.emissiveIntensity = 0.75 + 0.45 * Math.sin(t * 5.0);
+
+      const waterP = easeOutCubic(smoothstep(12.6, 14.1, t));
+      waterMesh.visible = waterP > 0.01;
+      waterMesh.scale.set(waterP, 1, waterP);
+      waterMesh.position.y = lerp(0.24, 0.34, waterP);
+
+      // ---------------- STAGE 4: INNER ALUN-ALUN GARDEN & FLAGS (13.9 - 15.2s) ----------------
+      flowerBeds.forEach((fb, i) => {
+        const fs = 13.9 + i * 0.12;
+        const p = easeOutBack(smoothstep(fs, fs + 0.55, t));
+        fb.visible = p > 0.01;
+        fb.scale.setScalar(Math.max(0.001, p));
+      });
+
+      lampPosts.forEach((lp, i) => {
+        const ls = 14.1 + i * 0.1;
+        const p = easeOutCubic(smoothstep(ls, ls + 0.5, t));
+        lp.visible = p > 0.01;
+        lp.scale.set(1, Math.max(0.001, p), 1);
+      });
+
+      const flagVis = easeOutCubic(smoothstep(14.2, 15.0, t));
+      updateFlagCloth(flagLeft, t, flagVis);
+      updateFlagCloth(flagRight, t, flagVis);
+
+      // ---------------- CAMERA CHOREOGRAPHY (0 - 20s) ----------------
+      let camRadius, camHeight, camAngle, targetY;
+
+      if (t < 4.0) {
+        const u = easeInOutCubic(t / 4.0);
+        camAngle = lerp(0.72, 0.88, u);
+        camRadius = lerp(38.0, 42.5, u);
+        camHeight = lerp(19.0, 20.5, u);
+        targetY = lerp(2.5, 4.8, u);
+      } else if (t < 10.5) {
+        const u = easeInOutCubic((t - 4.0) / 6.5);
+        camAngle = lerp(0.88, 0.62, u);
+        camRadius = lerp(42.5, 57.0, u);
+        camHeight = lerp(20.5, 24.5, u);
+        targetY = lerp(4.8, 9.6, u);
+      } else if (t < 14.5) {
+        const u = easeInOutCubic((t - 10.5) / 4.0);
+        const midPull = Math.sin(u * Math.PI);
+        camAngle = lerp(0.62, 0.78, u);
+        camRadius = lerp(57.0, 58.5, u) - midPull * 4.5;
+        camHeight = lerp(24.5, 24.8, u) + midPull * 1.5;
+        targetY = lerp(9.6, 9.6, u) + midPull * 1.1;
+      } else {
+        const u = clamp((t - 14.5) / 5.5, 0, 1);
+        const easedOrbit = u < 0.15
+          ? 0.15 * easeInOutCubic(u / 0.15) * 0.85
+          : 0.1275 + (u - 0.15) * (0.8725 / 0.85);
+        camAngle = 0.78 + easedOrbit * Math.PI * 2;
+        camRadius = 59.0;
+        camHeight = 24.8 + Math.sin(u * Math.PI) * 2.0;
+        targetY = 9.6;
+      }
+
+      camera.position.set(
+        Math.sin(camAngle) * camRadius,
+        camHeight,
+        Math.cos(camAngle) * camRadius
+      );
+      camera.lookAt(0, targetY, 0);
+
+      updateHUD(t);
+      renderer.render(scene, camera);
+    }
+
+    // Expose deterministic API
+    let autoPlay = true;
+    window.renderAt = function (t) {
+      autoPlay = false;
+      applySceneAt(t);
+    };
+
+    // Render initial frame immediately
+    applySceneAt(0);
+
+    // Smooth auto-play loop in browser
+    let startTime = null;
+    function animate(now) {
+      if (!autoPlay) return;
+      if (startTime === null) startTime = now;
+      const elapsed = ((now - startTime) / 1000) % DURATION;
+      applySceneAt(elapsed);
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
