@@ -1,0 +1,51 @@
+name: Render Diorama ke MP4
+
+on:
+  workflow_dispatch:
+    inputs:
+      fps:
+        description: 'Frame rate video (30 atau 60)'
+        required: true
+        default: '30'
+        type: choice
+        options:
+          - '30'
+          - '60'
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Pastikan FFmpeg terpasang
+        run: |
+          if ! command -v ffmpeg &> /dev/null; then
+            sudo apt-get update && sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
+
+      - name: Install dependencies & Chromium Playwright
+        run: |
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Render HTML menjadi output.mp4
+        env:
+          FPS: ${{ inputs.fps || '30' }}
+        run: npm run render
+
+      - name: Upload hasil video MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tugu-pahlawan-1080x1920-${{ inputs.fps || '30' }}fps
+          path: output.mp4
+          retention-days: 14
